@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cutie Mishti Doi · Polynomials test</title>
+    <!-- Tailwind + soft custom palette -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for competency bars -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- Font Awesome icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:opsz@14..32&display=swap');
+        body { font-family: 'Inter', system-ui, sans-serif; background: #faf6f5; }
+        .option-radio { accent-color: #fb7185; width: 1.1rem; height: 1.1rem; }
+        .mark-review-checkbox { accent-color: #f59e0b; width: 1rem; height: 1rem; }
+        .solution-panel { transition: max-height 0.2s ease-out; overflow: hidden; max-height: 0; }
+        .solution-panel.show { max-height: 200px; }
+        .progress-bar-custom { background-color: #fb7185; }
+        .btn-soft { background-color: #fb7185; color: white; }
+        .btn-soft:hover { background-color: #f43f5e; }
+        .border-soft { border-color: #fb7185; }
+        .text-soft { color: #fb7185; }
+    </style>
+</head>
+<body class="antialiased">
+
+<!-- ========== STICKY HEADER ========== -->
+<header class="sticky top-0 z-30 bg-white/90 backdrop-blur-sm border-b border-gray-200 py-2 px-4 md:px-6 shadow-sm">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+        <!-- brand / custom logo (simple & cute) -->
+        <div class="flex items-center gap-3">
+            <div class="h-9 w-9 rounded-md flex items-center justify-center text-white text-xl font-bold" style="background-color: #fb7185;">C</div>
+            <span class="font-semibold text-gray-800 text-sm md:text-base"><span style="color: #fb7185;">✧</span> Cutie Mishti Doi's Test <span style="color: #fb7185;">✧</span></span>
+        </div>
+        <!-- timer & progress -->
+        <div class="flex items-center gap-4 sm:gap-6">
+            <div class="flex items-center gap-2 text-sm">
+                <i class="far fa-clock" style="color: #fb7185;"></i>
+                <span id="timerDisplay" class="font-mono font-medium text-gray-800">00:00</span>
+            </div>
+            <div class="hidden sm:block w-40 md:w-56 bg-gray-200 rounded-full h-2.5">
+                <div id="globalProgress" class="progress-bar-custom h-2.5 rounded-full" style="width: 0%;"></div>
+            </div>
+            <span id="progressFraction" class="text-xs text-gray-500 whitespace-nowrap">0/50</span>
+        </div>
+    </div>
+</header>
+
+<main class="max-w-7xl mx-auto px-3 md:px-5 py-5">
+    <!-- ===== TEST INTERFACE ===== -->
+    <div id="testSection" class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 md:p-6">
+        <!-- section tabs (soft coral active) -->
+        <div class="flex flex-wrap border-b border-gray-200 mb-5 gap-1">
+            <button data-section="0" class="section-nav px-4 py-2 text-sm font-medium text-gray-600 hover:text-[#fb7185] transition">📘 Theory (1-10)</button>
+            <button data-section="1" class="section-nav px-4 py-2 text-sm font-medium text-gray-600 hover:text-[#fb7185] transition">🧮 Easy Num (11-20)</button>
+            <button data-section="2" class="section-nav px-4 py-2 text-sm font-medium text-gray-600 hover:text-[#fb7185] transition">⚙️ Mastery (21-40)</button>
+            <button data-section="3" class="section-nav px-4 py-2 text-sm font-medium text-gray-600 hover:text-[#fb7185] transition">🏥 Advanced/Case (41-50)</button>
+        </div>
+
+        <!-- dynamic questions container -->
+        <div id="questionsContainer" class="space-y-6 divide-y divide-gray-100"></div>
+
+        <!-- submit button with soft coral -->
+        <div class="mt-8 flex justify-end border-t pt-5">
+            <button id="submitBtn" class="btn-soft px-8 py-3 rounded-lg font-medium shadow-sm transition flex items-center gap-2 text-base"><i class="fas fa-check-circle"></i> Submit & see results</button>
+        </div>
+    </div>
+
+    <!-- ===== RESULTS DASHBOARD (hidden initially) ===== -->
+    <div id="resultsSection" class="hidden bg-white rounded-xl shadow-sm border border-gray-100 p-4 md:p-6 mt-2">
+        <!-- top stats cards -->
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
+            <div class="bg-gray-50 p-4 rounded-lg text-center"><span class="text-xs text-gray-500">TOTAL SCORE</span><div class="text-2xl font-bold text-[#fb7185]" id="resultScore">0</div></div>
+            <div class="bg-gray-50 p-4 rounded-lg text-center"><span class="text-xs text-gray-500">ACCURACY</span><div class="text-2xl font-bold" id="resultAccuracy">0%</div></div>
+            <div class="bg-gray-50 p-4 rounded-lg text-center"><span class="text-xs text-gray-500">TIME TAKEN</span><div class="text-2xl font-bold" id="resultTime">00:00</div></div>
+            <div class="bg-gray-50 p-4 rounded-lg text-center"><span class="text-xs text-gray-500">✅ CORRECT</span><div class="text-xl font-bold text-green-600" id="resultCorrect">0</div></div>
+            <div class="bg-gray-50 p-4 rounded-lg text-center"><span class="text-xs text-gray-500">❌ INCORRECT</span><div class="text-xl font-bold text-red-500" id="resultIncorrect">0</div></div>
+        </div>
+
+        <!-- COMPETENCY MAP (section bars) using soft coral -->
+        <div class="mb-8 p-5 rounded-xl border" style="background-color: #fff2f0; border-color: #fecac5;">
+            <h3 class="font-semibold text-gray-800 mb-3 flex items-center gap-2"><i class="fas fa-chart-pie" style="color: #fb7185;"></i> Competency Map · section scores</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div><div class="flex justify-between text-sm"><span>📘 Theory (1-10)</span><span id="sec1Percent" class="font-medium">0%</span></div><div class="w-full bg-gray-200 h-2 rounded-full mt-1"><div id="sec1Bar" class="progress-bar-custom h-2 rounded-full" style="width:0%"></div></div></div>
+                <div><div class="flex justify-between text-sm"><span>🧮 Easy Num (11-20)</span><span id="sec2Percent" class="font-medium">0%</span></div><div class="w-full bg-gray-200 h-2 rounded-full mt-1"><div id="sec2Bar" class="progress-bar-custom h-2 rounded-full" style="width:0%"></div></div></div>
+                <div><div class="flex justify-between text-sm"><span>⚙️ Mastery (21-40)</span><span id="sec3Percent" class="font-medium">0%</span></div><div class="w-full bg-gray-200 h-2 rounded-full mt-1"><div id="sec3Bar" class="progress-bar-custom h-2 rounded-full" style="width:0%"></div></div></div>
+                <div><div class="flex justify-between text-sm"><span>🏥 Adv/Case (41-50)</span><span id="sec4Percent" class="font-medium">0%</span></div><div class="w-full bg-gray-200 h-2 rounded-full mt-1"><div id="sec4Bar" class="progress-bar-custom h-2 rounded-full" style="width:0%"></div></div></div>
+            </div>
+        </div>
+
+        <!-- FILTER + REVIEW -->
+        <div class="flex items-center justify-between flex-wrap gap-3 mb-4">
+            <h3 class="font-semibold text-gray-800 text-lg">🔍 review answers</h3>
+            <div class="flex gap-2">
+                <button id="filterAll" class="px-4 py-1.5 text-sm rounded-full border border-gray-300 bg-white hover:bg-gray-100">All</button>
+                <button id="filterIncorrect" class="px-4 py-1.5 text-sm rounded-full border border-red-200 text-red-700 bg-red-50 hover:bg-red-100">Incorrect</button>
+                <button id="filterUnattempted" class="px-4 py-1.5 text-sm rounded-full border border-amber-200 text-amber-700 bg-amber-50 hover:bg-amber-100">Unattempted</button>
+            </div>
+        </div>
+        <div id="reviewList" class="space-y-3 max-h-[500px] overflow-y-auto pr-1"></div>
+    </div>
+</main>
+
+<script>
+(function() {
+    // ---------- QUESTION BANK: Chapter 2 – Polynomials (all 50 MCQs) ----------
+    const questions = [
+        // SECTION 0: Conceptual Foundation (Q1-Q10)
+        { q: "Q1. A polynomial of degree 2 is called a quadratic polynomial. The name 'quadratic' has been derived from the word 'quadrate,' which means:", a: "B", options: ["(A) Cube", "(B) Square", "(C) Line", "(D) Circle"], explanation: "The term 'quadratic' originates from 'quadrate' meaning square, as the highest power is 2 (square).", section: 0 },
+        { q: "Q2. Which of the following is NOT a polynomial?", a: "C", options: ["(A) 4x + 2", "(B) 2y² – 3y + 4", "(C) 1/x", "(D) 5x³ – 4x² + x – 2"], explanation: "1/x = x⁻¹ has a negative exponent, and polynomials cannot have negative powers of the variable.", section: 0 },
+        { q: "Q3. The most general form of a cubic polynomial is:", a: "B", options: ["(A) ax² + bx + c, where a ≠ 0", "(B) ax³ + bx² + cx + d, where a ≠ 0", "(C) ax + b, where a ≠ 0", "(D) ax⁴ + bx³ + cx² + dx + e, where a ≠ 0"], explanation: "A cubic polynomial has degree 3, so its general form is ax³ + bx² + cx + d with a ≠ 0.", section: 0 },
+        { q: "Q4. A real number k is said to be a zero of a polynomial p(x) if:", a: "C", options: ["(A) p(k) > 0", "(B) p(k) < 0", "(C) p(k) = 0", "(D) p(k) = 1"], explanation: "By definition, k is a zero of p(x) when the value of the polynomial at x = k equals zero.", section: 0 },
+        { q: "Q5. For a linear polynomial ax + b (a ≠ 0), the zero is given by:", a: "C", options: ["(A) a/b", "(B) b/a", "(C) -b/a", "(D) -a/b"], explanation: "Setting ax + b = 0 gives x = -b/a, which is the zero of the linear polynomial.", section: 0 },
+        { q: "Q6. Geometrically, the zeroes of a quadratic polynomial ax² + bx + c are:", a: "B", options: ["(A) The y-coordinates where the graph intersects the y-axis", "(B) The x-coordinates where the graph intersects the x-axis", "(C) The vertex of the parabola", "(D) The y-intercept of the parabola"], explanation: "The zeroes are the x-coordinates of the points where the parabola y = ax² + bx + c intersects the x-axis.", section: 0 },
+        { q: "Q7. A quadratic polynomial can have at most how many zeroes?", a: "B", options: ["(A) 1", "(B) 2", "(C) 3", "(D) 4"], explanation: "A polynomial of degree 2 can intersect the x-axis at most twice, so it has at most 2 zeroes.", section: 0 },
+        { q: "Q8. If α and β are the zeroes of the quadratic polynomial ax² + bx + c, then the sum of zeroes α + β equals:", a: "B", options: ["(A) b/a", "(B) -b/a", "(C) c/a", "(D) -c/a"], explanation: "From the relationship between zeroes and coefficients, sum of zeroes = -b/a.", section: 0 },
+        { q: "Q9. If α and β are the zeroes of the quadratic polynomial ax² + bx + c, then the product of zeroes αβ equals:", a: "C", options: ["(A) b/a", "(B) -b/a", "(C) c/a", "(D) -c/a"], explanation: "From the relationship between zeroes and coefficients, product of zeroes = c/a.", section: 0 },
+        { q: "Q10. A cubic polynomial can have at most how many zeroes?", a: "C", options: ["(A) 1", "(B) 2", "(C) 3", "(D) 4"], explanation: "A polynomial of degree 3 can intersect the x-axis at most three times, so it has at most 3 zeroes.", section: 0 },
+
+        // SECTION 1: Easy Application (Q11-Q20)
+        { q: "Q11. What is the zero of the linear polynomial p(x) = 2x + 3?", a: "B", options: ["(A) 3/2", "(B) -3/2", "(C) 2/3", "(D) -2/3"], explanation: "Setting 2x + 3 = 0 gives x = -3/2.", section: 1 },
+        { q: "Q12. Find the value of p(x) = x² – 3x – 4 at x = 2.", a: "A", options: ["(A) -6", "(B) 6", "(C) 0", "(D) -4"], explanation: "p(2) = 2² – 3(2) – 4 = 4 – 6 – 4 = -6.", section: 1 },
+        { q: "Q13. If p(x) = x² – 3x – 4, what is p(-1)?", a: "A", options: ["(A) 0", "(B) 6", "(C) -6", "(D) -4"], explanation: "p(-1) = (-1)² – 3(-1) – 4 = 1 + 3 – 4 = 0, so -1 is a zero.", section: 1 },
+        { q: "Q14. Find the zeroes of the quadratic polynomial x² + 7x + 10.", a: "B", options: ["(A) 2 and 5", "(B) -2 and -5", "(C) 2 and -5", "(D) -2 and 5"], explanation: "x² + 7x + 10 = (x + 2)(x + 5) = 0, so zeroes are -2 and -5.", section: 1 },
+        { q: "Q15. What is the sum of zeroes of the polynomial 2x² – 8x + 6?", a: "C", options: ["(A) 8", "(B) -8", "(C) 4", "(D) -4"], explanation: "Sum of zeroes = -(-8)/2 = 8/2 = 4.", section: 1 },
+        { q: "Q16. What is the product of zeroes of the polynomial 2x² – 8x + 6?", a: "B", options: ["(A) 6", "(B) 3", "(C) -3", "(D) -6"], explanation: "Product of zeroes = 6/2 = 3.", section: 1 },
+        { q: "Q17. Find a quadratic polynomial with sum of zeroes = -3 and product of zeroes = 2.", a: "B", options: ["(A) x² – 3x + 2", "(B) x² + 3x + 2", "(C) x² – 3x – 2", "(D) x² + 3x – 2"], explanation: "The polynomial is x² – (sum)x + (product) = x² – (-3)x + 2 = x² + 3x + 2.", section: 1 },
+        { q: "Q18. The zeroes of x² – 3 are:", a: "B", options: ["(A) 3 and -3", "(B) √3 and -√3", "(C) 9 and -9", "(D) √3 and √3"], explanation: "x² – 3 = 0 gives x² = 3, so x = ±√3.", section: 1 },
+        { q: "Q19. If one zero of (k-1)x² + kx + 1 is -3, find k.", a: "A", options: ["(A) 4/3", "(B) -4/3", "(C) 2/3", "(D) -2/3"], explanation: "Substituting x = -3: (k-1)(9) + k(-3) + 1 = 0 → 9k – 9 – 3k + 1 = 0 → 6k = 8 → k = 4/3.", section: 1 },
+        { q: "Q20. If the zeroes of x² + (a+1)x + b are 2 and -3, find a.", a: "A", options: ["(A) 0", "(B) 2", "(C) 5", "(D) -7"], explanation: "Sum of zeroes = 2 + (-3) = -1 = -(a+1)/1, so -1 = -a – 1, giving a = 0.", section: 1 },
+
+        // SECTION 2: Intermediate Mastery (Q21-Q40)
+        { q: "Q21. If one zero of a quadratic polynomial x² + ax + b is the negative of the other, then:", a: "A", options: ["(A) It has no linear term and the constant term is negative", "(B) It has no linear term and the constant term is positive", "(C) It can have a linear term but the constant term is negative", "(D) It can have a linear term but the constant term is positive"], explanation: "If zeroes are α and -α, sum = 0 = -a, so a = 0 (no linear term), and product = -α² = b < 0.", section: 2 },
+        { q: "Q22. Given that one zero of the cubic polynomial ax³ + bx² + cx + d is zero, the product of the other two zeroes is:", a: "B", options: ["(A) -c/a", "(B) c/a", "(C) 0", "(D) -b/a"], explanation: "If one zero is 0, let others be α and β. Then αβ + β·0 + 0·α = c/a, so αβ = c/a.", section: 2 },
+        { q: "Q23. The zeroes of the quadratic polynomial x² + kx + k (k ≠ 0):", a: "A", options: ["(A) Cannot both be positive", "(B) Cannot both be negative", "(C) Are always unequal", "(D) Are always equal"], explanation: "If both zeroes are positive, sum = -k > 0 and product = k > 0, which is impossible simultaneously.", section: 2 },
+        { q: "Q24. If one root of 4x² – 3x + k is 1, find k.", a: "B", options: ["(A) 2", "(B) -1", "(C) -1/2", "(D) -1/4"], explanation: "Substituting x = 1: 4(1) – 3(1) + k = 0 → 4 – 3 + k = 0 → k = -1.", section: 2 },
+        { q: "Q25. If the degree of a polynomial is 4, the maximum number of zeroes is:", a: "B", options: ["(A) 3", "(B) 4", "(C) More than 4", "(D) 6"], explanation: "A polynomial of degree n has at most n zeroes, so degree 4 polynomial has at most 4 zeroes.", section: 2 },
+        { q: "Q26. For the polynomial p(x) = x³ – 4x, what is the product of its zeroes?", a: "A", options: ["(A) 0", "(B) 4", "(C) -4", "(D) 1"], explanation: "Zeroes are -2, 0, and 2, so product = (-2)(0)(2) = 0.", section: 2 },
+        { q: "Q27. If α, β, γ are zeroes of ax³ + bx² + cx + d, then α + β + γ equals:", a: "B", options: ["(A) b/a", "(B) -b/a", "(C) c/a", "(D) -c/a"], explanation: "For cubic polynomials, sum of zeroes = -b/a.", section: 2 },
+        { q: "Q28. If α, β, γ are zeroes of ax³ + bx² + cx + d, then αβ + βγ + γα equals:", a: "C", options: ["(A) b/a", "(B) -b/a", "(C) c/a", "(D) -c/a"], explanation: "For cubic polynomials, sum of products of zeroes taken two at a time = c/a.", section: 2 },
+        { q: "Q29. If α, β, γ are zeroes of ax³ + bx² + cx + d, then αβγ equals:", a: "B", options: ["(A) d/a", "(B) -d/a", "(C) c/a", "(D) -c/a"], explanation: "For cubic polynomials, product of zeroes = -d/a.", section: 2 },
+        { q: "Q30. The polynomial 3x³ – 5x² – 11x – 3 has zeroes 3, -1, and:", a: "B", options: ["(A) 1/3", "(B) -1/3", "(C) 3", "(D) -3"], explanation: "Product of zeroes = -(-3)/3 = 1, so third zero = 1/(3 × -1) = -1/3.", section: 2 },
+        { q: "Q31. If the graph of y = p(x) intersects the x-axis at 3 distinct points, the number of zeroes is:", a: "D", options: ["(A) 0", "(B) 1", "(C) 2", "(D) 3"], explanation: "The number of zeroes equals the number of points where the graph intersects the x-axis.", section: 2 },
+        { q: "Q32. If the graph of y = p(x) does not intersect the x-axis at any point, the number of zeroes is:", a: "A", options: ["(A) 0", "(B) 1", "(C) 2", "(D) Infinite"], explanation: "No intersection with x-axis means no real zeroes.", section: 2 },
+        { q: "Q33. The graph of a quadratic polynomial y = ax² + bx + c opens upwards when:", a: "A", options: ["(A) a > 0", "(B) a < 0", "(C) a = 0", "(D) b > 0"], explanation: "When a > 0, the parabola opens upwards; when a < 0, it opens downwards.", section: 2 },
+        { q: "Q34. Find the sum of zeroes of 3x² + 5x – 2.", a: "B", options: ["(A) 5/3", "(B) -5/3", "(C) -2/3", "(D) 2/3"], explanation: "Sum of zeroes = -5/3.", section: 2 },
+        { q: "Q35. Find the product of zeroes of 3x² + 5x – 2.", a: "C", options: ["(A) 5/3", "(B) -5/3", "(C) -2/3", "(D) 2/3"], explanation: "Product of zeroes = -2/3.", section: 2 },
+        { q: "Q36. If the zeroes of 4s² – 4s + 1 are equal, find the zero.", a: "B", options: ["(A) 1/4", "(B) 1/2", "(C) 2", "(D) 4"], explanation: "4s² – 4s + 1 = (2s – 1)² = 0, so s = 1/2 (repeated zero).", section: 2 },
+        { q: "Q37. For 6x² – 7x – 3, if zeroes are α and β, find α + β.", a: "A", options: ["(A) 7/6", "(B) -7/6", "(C) -3/6", "(D) 3/6"], explanation: "Sum of zeroes = -(-7)/6 = 7/6.", section: 2 },
+        { q: "Q38. For 6x² – 7x – 3, if zeroes are α and β, find αβ.", a: "C", options: ["(A) 7/6", "(B) -7/6", "(C) -1/2", "(D) 1/2"], explanation: "Product of zeroes = -3/6 = -1/2.", section: 2 },
+        { q: "Q39. A quadratic polynomial with zeroes 1/3 and -2 is:", a: "A", options: ["(A) 3x² + 5x – 2", "(B) 3x² – 5x + 2", "(C) 3x² + 5x + 2", "(D) 3x² – 5x – 2"], explanation: "Sum = 1/3 – 2 = -5/3, Product = -2/3. Polynomial: x² + (5/3)x – 2/3 = (3x² + 5x – 2)/3.", section: 2 },
+        { q: "Q40. If p(x) = g(x) × q(x) + r(x) where r(x) = 0, then:", a: "A", options: ["(A) g(x) is a factor of p(x)", "(B) p(x) is a factor of g(x)", "(C) q(x) is a factor of g(x)", "(D) r(x) is a factor of p(x)"], explanation: "When remainder is zero, g(x) divides p(x) exactly, so g(x) is a factor of p(x).", section: 2 },
+
+        // SECTION 3: Advanced Analysis & Case Studies (Q41-Q50)
+        { q: "Q41. If the zeroes of x² + px + q are double in value to the zeroes of x² + rx + s, then:", a: "C", options: ["(A) p² = 4q and r² = 4s", "(B) p² = 16q and r² = 4s", "(C) p = 2r and q = 4s", "(D) p = r/2 and q = s/4"], explanation: "If zeroes of second are α, β, then zeroes of first are 2α, 2β. So p = -(2α+2β) = 2r and q = 4αβ = 4s.", section: 3 },
+        { q: "Q42. If α and β are zeroes of x² – 5x + 6, find the polynomial with zeroes (α+1) and (β+1).", a: "A", options: ["(A) x² – 7x + 12", "(B) x² + 7x + 12", "(C) x² – 7x – 12", "(D) x² + 7x – 12"], explanation: "New sum = (α+1)+(β+1) = 5+2 = 7, new product = (α+1)(β+1) = αβ+(α+β)+1 = 6+5+1 = 12. Polynomial: x² – 7x + 12.", section: 3 },
+        { q: "Q43. If one zero of x² + ax + b is three times the other, then:", a: "A", options: ["(A) 3a² = 16b", "(B) 3a² = 4b", "(C) 3b² = 16a", "(D) 3b² = 4a"], explanation: "Let zeroes be α and 3α. Sum = 4α = -a, Product = 3α² = b. Eliminating α: 3(a/4)² = b → 3a²/16 = b → 3a² = 16b.", section: 3 },
+        { q: "Q44. If p(x) is divided by (x – a), the remainder is:", a: "B", options: ["(A) p(0)", "(B) p(a)", "(C) p(-a)", "(D) 0"], explanation: "By Remainder Theorem, when p(x) is divided by (x – a), the remainder equals p(a).", section: 3 },
+        { q: "Q45. If p(x) = x³ – 3x² + x + 1 has zeroes a – b, a, a + b, find a.", a: "B", options: ["(A) 0", "(B) 1", "(C) 2", "(D) 3"], explanation: "Sum of zeroes = (a-b) + a + (a+b) = 3a = -(-3)/1 = 3, so a = 1.", section: 3 },
+        // Case Study (Q46-Q50)
+        { q: "Q46. Case: Water fountain trajectory h(x) = -x² + 4x. At what horizontal distances does the water hit the ground?", a: "B", options: ["(A) 0 and 2 meters", "(B) 0 and 4 meters", "(C) 2 and 4 meters", "(D) 1 and 3 meters"], explanation: "Water hits ground when h(x)=0: -x²+4x=0 → x(-x+4)=0, so x=0 or x=4.", section: 3 },
+        { q: "Q47. What is the maximum height reached by the water?", a: "C", options: ["(A) 2 meters", "(B) 3 meters", "(C) 4 meters", "(D) 5 meters"], explanation: "Maximum occurs at x = -b/(2a) = -4/(-2)=2. h(2) = -4+8=4 meters.", section: 3 },
+        { q: "Q48. What is the sum of the zeroes of the polynomial h(x)?", a: "B", options: ["(A) -4", "(B) 4", "(C) 0", "(D) 2"], explanation: "Sum of zeroes = -b/a = -4/(-1)=4.", section: 3 },
+        { q: "Q49. At what horizontal distance does the maximum height occur?", a: "B", options: ["(A) 1 meter", "(B) 2 meters", "(C) 3 meters", "(D) 4 meters"], explanation: "Maximum at midpoint of zeroes: (0+4)/2 = 2 meters.", section: 3 },
+        { q: "Q50. If the polynomial is modified to h(x) = -x² + 4x + 5, what is the product of its zeroes?", a: "D", options: ["(A) 4", "(B) -4", "(C) 5", "(D) -5"], explanation: "Product of zeroes = c/a = 5/(-1) = -5.", section: 3 }
+    ];
+
+    // ---------- STATE ----------
+    let userAnswers = new Array(questions.length).fill(null);
+    let markedForReview = new Array(questions.length).fill(false);
+    let timerSeconds = 0;
+    let timerInterval = null;
+    let testSubmitted = false;
+    let currentFilter = 'all';
+
+    // DOM elements
+    const testDiv = document.getElementById('testSection');
+    const resultsDiv = document.getElementById('resultsSection');
+    const questionsContainer = document.getElementById('questionsContainer');
+    const timerDisplay = document.getElementById('timerDisplay');
+    const globalProgress = document.getElementById('globalProgress');
+    const progressFraction = document.getElementById('progressFraction');
+    const submitBtn = document.getElementById('submitBtn');
+    const reviewListDiv = document.getElementById('reviewList');
+
+    function formatTime(sec) {
+        const m = Math.floor(sec / 60).toString().padStart(2,'0');
+        const s = (sec % 60).toString().padStart(2,'0');
+        return `${m}:${s}`;
+    }
+
+    function updateProgress() {
+        const answered = userAnswers.filter(a => a !== null).length;
+        const pct = (answered / questions.length) * 100;
+        globalProgress.style.width = pct + '%';
+        progressFraction.innerText = `${answered}/${questions.length}`;
+    }
+
+    function renderTest() {
+        let html = '';
+        questions.forEach((q, idx) => {
+            const qNumber = idx + 1;
+            html += `<div class="pt-4 first:pt-0" data-qidx="${idx}">`;
+            html += `<div class="flex items-start gap-3"><span class="bg-gray-100 text-gray-700 rounded-full w-6 h-6 flex items-center justify-center text-sm font-medium shrink-0 mt-0.5">${qNumber}</span>`;
+            html += `<div class="flex-1"><p class="font-medium text-gray-800">${q.q}</p>`;
+            q.options.forEach((opt, optIdx) => {
+                const letter = String.fromCharCode(65 + optIdx);
+                const checked = (userAnswers[idx] === letter) ? 'checked' : '';
+                html += `<label class="flex items-center gap-2 mt-2 text-sm text-gray-700"><input type="radio" name="q${idx}" value="${letter}" ${checked} class="option-radio"> ${opt}</label>`;
+            });
+            const marked = markedForReview[idx] ? 'checked' : '';
+            html += `<div class="mt-2 flex items-center"><label class="text-xs flex items-center gap-1 text-amber-600"><input type="checkbox" class="mark-review-checkbox" data-idx="${idx}" ${marked}> <i class="fas fa-flag"></i> Mark for review</label></div>`;
+            html += `</div></div></div>`;
+        });
+        questionsContainer.innerHTML = html;
+
+        document.querySelectorAll('input[type="radio"]').forEach(radio => {
+            radio.addEventListener('change', (e) => {
+                const name = e.target.name;
+                const idx = parseInt(name.substring(1));
+                userAnswers[idx] = e.target.value;
+                updateProgress();
+            });
+        });
+        document.querySelectorAll('.mark-review-checkbox').forEach(cb => {
+            cb.addEventListener('change', (e) => {
+                const idx = e.target.dataset.idx;
+                markedForReview[idx] = e.target.checked;
+            });
+        });
+    }
+
+    function startTimer() {
+        if (timerInterval) return;
+        timerInterval = setInterval(() => {
+            if (!testSubmitted) {
+                timerSeconds++;
+                timerDisplay.textContent = formatTime(timerSeconds);
+            }
+        }, 1000);
+    }
+
+    submitBtn.addEventListener('click', () => {
+        testSubmitted = true;
+        clearInterval(timerInterval);
+        const correct = [], incorrect = [], unattempted = [];
+        questions.forEach((q, i) => {
+            const ans = userAnswers[i];
+            if (!ans) unattempted.push(i);
+            else if (ans === q.a) correct.push(i);
+            else incorrect.push(i);
+        });
+
+        const totalQ = questions.length;
+        const score = correct.length;
+        const accuracy = totalQ ? Math.round((correct.length / (correct.length+incorrect.length)) * 100) || 0 : 0;
+        document.getElementById('resultScore').innerText = `${score}/${totalQ}`;
+        document.getElementById('resultAccuracy').innerText = accuracy + '%';
+        document.getElementById('resultTime').innerText = formatTime(timerSeconds);
+        document.getElementById('resultCorrect').innerText = correct.length;
+        document.getElementById('resultIncorrect').innerText = incorrect.length;
+
+        const secMarks = [0,0,0,0];
+        const secTotal = [0,0,0,0];
+        questions.forEach((q, i) => {
+            const s = q.section;
+            secTotal[s]++;
+            if (userAnswers[i] === q.a) secMarks[s]++;
+        });
+        const secPct = secMarks.map((c, i) => secTotal[i] ? Math.round((c/secTotal[i])*100) : 0);
+        document.getElementById('sec1Percent').innerText = secPct[0]+'%';
+        document.getElementById('sec1Bar').style.width = secPct[0]+'%';
+        document.getElementById('sec2Percent').innerText = secPct[1]+'%';
+        document.getElementById('sec2Bar').style.width = secPct[1]+'%';
+        document.getElementById('sec3Percent').innerText = secPct[2]+'%';
+        document.getElementById('sec3Bar').style.width = secPct[2]+'%';
+        document.getElementById('sec4Percent').innerText = secPct[3]+'%';
+        document.getElementById('sec4Bar').style.width = secPct[3]+'%';
+
+        window.__reviewData = { questions, userAnswers, markedForReview, correct, incorrect, unattempted };
+        applyFilter('all');
+
+        testDiv.classList.add('hidden');
+        resultsDiv.classList.remove('hidden');
+    });
+
+    function applyFilter(filter) {
+        currentFilter = filter;
+        const { questions, userAnswers, correct, incorrect, unattempted } = window.__reviewData;
+        let indices = [];
+        if (filter === 'all') indices = [...Array(questions.length).keys()];
+        else if (filter === 'incorrect') indices = incorrect;
+        else if (filter === 'unattempted') indices = unattempted;
+
+        let html = '';
+        indices.forEach(i => {
+            const q = questions[i];
+            const userChoice = userAnswers[i];
+            const isCorrect = userChoice === q.a;
+            const statusClass = !userChoice ? 'bg-amber-50' : (isCorrect ? 'bg-green-50' : 'bg-red-50');
+            const statusIcon = !userChoice ? '⏳' : (isCorrect ? '✅' : '❌');
+            html += `<div class="p-4 rounded-lg border ${statusClass} border-gray-200">`;
+            html += `<div class="flex justify-between items-start"><span class="font-medium">Q${i+1}. ${q.q}</span><span class="text-xl">${statusIcon}</span></div>`;
+            html += `<div class="grid grid-cols-2 gap-1 mt-2 text-sm">`;
+            q.options.forEach((opt, idx) => {
+                const letter = String.fromCharCode(65+idx);
+                let extra = '';
+                if (letter === q.a) extra = ' border-l-4 border-green-500 bg-green-100';
+                else if (letter === userChoice && userChoice !== q.a) extra = ' border-l-4 border-red-500 bg-red-100';
+                html += `<div class="px-2 py-1 rounded ${extra}">${opt}</div>`;
+            });
+            html += `</div>`;
+            html += `<div class="mt-2"><button class="text-xs text-[#fb7185] font-medium flex items gap-1 toggle-sol"><i class="fas fa-chevron-down"></i> View explanation</button>`;
+            html += `<div class="solution-panel text-sm text-gray-600 bg-white p-2 rounded border mt-1">${q.explanation}</div></div>`;
+            html += `</div>`;
+        });
+        reviewListDiv.innerHTML = html;
+
+        document.querySelectorAll('.toggle-sol').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const panel = e.currentTarget.parentElement.querySelector('.solution-panel');
+                panel.classList.toggle('show');
+                e.currentTarget.innerHTML = panel.classList.contains('show') ? '<i class="fas fa-chevron-up"></i> Hide explanation' : '<i class="fas fa-chevron-down"></i> View explanation';
+            });
+        });
+    }
+
+    document.getElementById('filterAll').addEventListener('click', () => applyFilter('all'));
+    document.getElementById('filterIncorrect').addEventListener('click', () => applyFilter('incorrect'));
+    document.getElementById('filterUnattempted').addEventListener('click', () => applyFilter('unattempted'));
+
+    document.querySelectorAll('.section-nav').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            const sec = parseInt(e.target.dataset.section);
+            const firstInSec = questions.findIndex(q => q.section === sec);
+            if (firstInSec >= 0) {
+                const elem = document.querySelector(`[data-qidx="${firstInSec}"]`);
+                if (elem) elem.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        });
+    });
+
+    renderTest();
+    startTimer();
+    updateProgress();
+})();
+</script>
+</body>
+</html>
